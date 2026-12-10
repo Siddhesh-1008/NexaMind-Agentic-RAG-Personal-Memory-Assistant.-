@@ -33,7 +33,7 @@ function App() {
               <Sparkles size={18} />
             </div>
             <div>
-              <p className="font-display text-[15px] font-semibold tracking-tight">CogniFlow</p>
+              <p className="font-display text-[15px] font-semibold tracking-tight">NexaMind</p>
               <p className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Agent workspace</p>
             </div>
           </div>
@@ -50,7 +50,7 @@ function App() {
           <header className="flex items-center justify-between border-b border-zinc-800 px-5 py-5 sm:px-10">
             <div className="flex items-center gap-3 lg:hidden">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500 text-white"><Sparkles size={16} /></div>
-              <span className="font-display text-sm font-semibold">CogniFlow</span>
+              <span className="font-display text-sm font-semibold">NexaMind</span>
             </div>
             <div className="hidden items-center gap-2 text-xs text-zinc-500 sm:flex"><Command size={14} /> Command center / Live session</div>
             <div className="flex items-center gap-2 text-xs">
@@ -64,7 +64,7 @@ function App() {
               <div className="my-auto pb-20">
                 <p className="mb-5 text-xs font-medium uppercase tracking-[0.3em] text-indigo-400/90">Autonomous intelligence</p>
                 <h1 className="max-w-2xl font-display text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-6xl">Ask the work.<br /><span className="text-zinc-500">Get the signal.</span></h1>
-                <p className="mt-6 max-w-lg text-base leading-7 text-zinc-400">CogniFlow reasons across your live tools, remembers what matters, and shows its work as it happens.</p>
+                <p className="mt-6 max-w-lg text-base leading-7 text-zinc-400">NexaMind reasons across your live tools, remembers what matters, and shows its work as it happens.</p>
                 <div className="mt-10 flex flex-wrap gap-2">
                   {["Summarize Project X risks", "What is blocking Q3?", "Find my open tickets"].map((suggestion) => (
                     <button key={suggestion} onClick={() => { setInput(suggestion); }} className="rounded-full border border-zinc-700 px-4 py-2 text-xs text-zinc-400 transition hover:border-indigo-400/50 hover:text-indigo-200">{suggestion}</button>
@@ -85,7 +85,7 @@ function App() {
         <div className="mx-auto max-w-4xl">
           <AnimatePresence initial={false}><ExecutionTrace agentStatus={agentStatus} /></AnimatePresence>
           <form onSubmit={handleSubmit} className="flex items-end gap-3 rounded-2xl border border-zinc-700/80 bg-zinc-800/75 p-2 shadow-[0_12px_60px_rgba(0,0,0,0.45)] backdrop-blur-2xl focus-within:border-indigo-400/60">
-            <textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); handleSubmit(event); } }} rows={1} placeholder="Ask CogniFlow anything..." className="max-h-32 min-h-12 flex-1 resize-none bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-zinc-500" />
+            <textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); handleSubmit(event); } }} rows={1} placeholder="Ask NexaMind anything..." className="max-h-32 min-h-12 flex-1 resize-none bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-zinc-500" />
             <motion.button type="submit" disabled={!isConnected || !input.trim()} aria-label="Send message" animate={isConnected && !agentStatus ? { boxShadow: ["0 0 0 rgba(99,102,241,0)", "0 0 22px rgba(99,102,241,0.42)", "0 0 0 rgba(99,102,241,0)"] } : { boxShadow: "0 0 0 rgba(99,102,241,0)" }} transition={{ duration: 2.2, repeat: Infinity }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-30"><ArrowUp size={18} /></motion.button>
           </form>
           <p className="mt-3 text-center text-[10px] uppercase tracking-[0.18em] text-slate-600">Live evidence retrieval enabled</p>

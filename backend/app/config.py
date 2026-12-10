@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     langchain_tracing_v2: bool = False
     langchain_endpoint: str = "https://api.smith.langchain.com"
     langchain_api_key: str = ""
-    langchain_project: str = "CogniFlow-Agent"
+    langchain_project: str = "NexaMind-Agent"
 
     model_config = SettingsConfigDict(
         env_file=".env",

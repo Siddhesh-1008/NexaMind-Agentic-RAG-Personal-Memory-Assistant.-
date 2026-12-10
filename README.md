@@ -335,8 +335,6 @@ The test files are included in the repository. Test execution and end-to-end dep
 - Add integration tests for real connector failures, persistence recovery, and multi-user isolation.
 - Run the included test suites and verify Docker Compose on the target machine.
 
-## Maintainer
+## Publisher
 
-**Siddhesh Sawant** — NexaMind repository maintainer and customization owner.
-
-This repository contains reused and adapted source code. Original project attribution and reuse details are recorded in [CREDITS.md](CREDITS.md).
+**Siddhesh Sawant**

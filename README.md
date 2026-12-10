@@ -1,157 +1,146 @@
 # NexaMind — Agentic RAG & Personal Memory Assistant
 
-**NexaMind** is a stateful AI assistant designed to answer complex questions by combining multi-step reasoning, tool-based information retrieval, and persistent conversational memory.
+NexaMind is an agentic AI assistant that turns a user request into a sequence of planned actions, retrieves relevant conversation memory, executes tool steps, and streams progress to a web interface.
 
-Instead of treating every request as a single document search, NexaMind is structured around an agent workflow: understand the request, create an execution plan, gather relevant evidence from connected tools, use available memory, and synthesize a grounded response.
+> **Project status:** This repository is a customized and rebranded adaptation of an existing agentic workflow codebase. See [CREDITS.md](CREDITS.md) for source attribution. The current Jira/Notion adapters are deterministic demo adapters, not verified live integrations.
 
-> **Project owner:** Siddhesh Sawant  
-> **GitHub:** [Siddhesh-1008](https://github.com/Siddhesh-1008)
+## What it does
 
----
+- **Agentic planning:** breaks a request into steps using a LangGraph workflow.
+- **Execution and replanning:** executes the current step, collects evidence, and can return to planning when a step fails.
+- **Personal memory:** uses SQLite for session messages and ChromaDB for semantic long-term facts.
+- **Streaming UI:** React frontend receives status, tool, token, and completion events over WebSockets.
+- **Human review checkpoint:** the graph includes a pause point before executor actions so a human can review the next step.
+- **Observability hooks:** supports LangSmith tracing when credentials are configured.
+- **Containerized setup:** Docker Compose runs the backend and frontend together.
 
-## What NexaMind is designed to do
+## End-to-end workflow
 
-- **Break down complex requests:** Convert a high-level question into smaller, ordered steps.
-- **Plan and execute tasks:** Use a graph-based workflow to coordinate planning, tool execution, evidence collection, and response generation.
-- **Connect external tools:** Use the Model Context Protocol (MCP) as a standardized boundary for integrations such as Jira and Notion.
-- **Remember useful context:** Maintain short-term conversation history and retrieve longer-term semantic facts.
-- **Recover from tool errors:** Represent execution failures in workflow state and support bounded retries or replanning.
-- **Stream execution updates:** Send status and tool-activity events to the client over WebSockets.
-- **Inspect execution:** Integrate LangSmith tracing to inspect graph, model, and tool activity.
+1. **User enters a request** in the React chat interface.
+2. **Frontend opens a WebSocket** connection to the FastAPI backend and sends the query with user and session identifiers.
+3. **Memory retrieval** loads recent session context from SQLite and relevant semantic facts from ChromaDB.
+4. **Planner node** creates a structured plan from the user request and retrieved context.
+5. **Human-in-the-loop checkpoint** provides a review boundary before the executor proceeds.
+6. **Executor node** processes the current plan step through the tool adapter layer.
+7. **Retry / replan path** captures execution errors and can send control back to the planner, subject to a bounded retry count.
+8. **Synthesizer node** combines gathered evidence into a final response.
+9. **WebSocket streaming** sends progress and response events to the frontend, which renders the conversation and execution trace.
+10. **Memory persistence** stores the user/assistant exchange for later session context.
 
-## Architecture overview
+## Architecture
 
 ```mermaid
 flowchart TD
-    U[User request] --> API[FastAPI gateway]
-    API --> G[LangGraph workflow]
-    G --> P[Planner and query decomposition]
-    P --> E[Tool executor]
-    E --> M[MCP connector layer]
-    M --> J[Jira adapter]
-    M --> N[Notion adapter]
-    J --> EV[Evidence collection]
-    N --> EV
-    EV --> E
-    E --> S[Response synthesizer]
+    U[User] --> FE[React + Vite Frontend]
+    FE <-->|WebSocket events| API[FastAPI Backend]
+    API --> MEM[Memory Manager]
+    MEM --> SQL[(SQLite Session Memory)]
+    MEM --> VDB[(ChromaDB Semantic Memory)]
+    API --> LG[LangGraph Agent]
+    LG --> P[Planner]
+    P --> H[Human Review Checkpoint]
+    H --> E[Executor]
+    E --> TOOLS[Tool Adapter Layer]
+    TOOLS --> EXT[Jira / Notion Demo Adapters]
+    EXT --> E
+    E -->|Retry / Replan| P
+    E --> S[Synthesizer]
     S --> API
-    API --> UI[Web client]
-    G <--> MEM[Memory manager]
-    MEM --> SQL[(SQLite session memory)]
-    MEM --> V[(ChromaDB semantic memory)]
-    G -. tracing .-> LS[LangSmith]
-    API <-->|WebSocket events| UI
+    API --> FE
+    LG -. tracing .-> LS[LangSmith Optional]
 ```
 
-## Main components
+## Technology stack
 
-| Component | Role |
-|---|---|
-| React interface | Chat workspace and real-time execution presentation |
-| FastAPI | HTTP API and WebSocket gateway |
-| LangGraph | Stateful orchestration, planning, execution, and routing |
-| Planner | Structures a complex request into executable steps |
-| Executor | Runs the current planned step through available tools |
-| MCP layer | Defines the boundary for external tool integrations |
-| Synthesizer | Produces a response grounded in collected evidence |
-| SQLite | Stores session conversation history and workflow checkpoints |
-| ChromaDB | Stores and retrieves long-term semantic facts |
-| Sentence Transformers | Generates local text embeddings |
-| LangSmith | Traces workflow and model execution |
-| Docker Compose | Runs the application services locally |
+| Layer | Technologies | Purpose |
+|---|---|---|
+| Frontend | React 18, Vite, Tailwind CSS, Framer Motion | Chat interface and live execution trace |
+| Backend | Python 3.12, FastAPI, WebSockets | API, session handling, event streaming |
+| Agent orchestration | LangGraph | Planner, executor, synthesizer and control flow |
+| LLM | Groq / OpenAI configuration | Planning and response generation |
+| Short-term memory | SQLite | Session conversation storage |
+| Long-term memory | ChromaDB, SentenceTransformers | Semantic fact storage and retrieval |
+| Tool boundary | MCP-style adapters | External-tool integration boundary |
+| Observability | LangSmith (optional) | Traces and debugging |
+| Deployment | Docker, Docker Compose, Nginx | Local multi-container execution |
 
 ## Repository structure
 
 ```text
-NexaMind/
+.
+├── assets/                  # Dashboard preview image
 ├── backend/
 │   ├── app/
 │   │   ├── agent/
-│   │   │   ├── nodes/
-│   │   │   │   ├── executor.py
-│   │   │   │   ├── planner.py
-│   │   │   │   └── synthesizer.py
-│   │   │   ├── tools/
-│   │   │   ├── graph.py
-│   │   │   ├── llm.py
-│   │   │   └── state.py
-│   │   ├── memory/
-│   │   │   ├── long_term.py
-│   │   │   ├── manager.py
-│   │   │   └── short_term.py
-│   │   ├── schemas/
+│   │   │   ├── nodes/       # Planner, executor, synthesizer
+│   │   │   ├── tools/       # Tool adapter client
+│   │   │   ├── graph.py     # LangGraph workflow
+│   │   │   ├── llm.py       # LLM setup
+│   │   │   └── state.py     # Agent state
+│   │   ├── memory/          # SQLite and Chroma memory layers
+│   │   ├── schemas/         # API data models
 │   │   ├── config.py
-│   │   ├── main.py
+│   │   ├── main.py           # FastAPI + WebSocket endpoints
 │   │   └── ws_manager.py
-│   ├── tests/
+│   ├── tests/                # Backend tests
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/
 │   ├── src/
+│   │   ├── components/       # Chat and execution trace UI
+│   │   ├── hooks/useChat.js  # WebSocket chat hook
+│   │   └── App.jsx
 │   ├── Dockerfile
 │   ├── package.json
 │   └── vite.config.js
 ├── docker-compose.yml
+├── verify_repo.sh
 └── README.md
 ```
 
-## Technology stack
-
-- **Backend:** Python, FastAPI
-- **Agent orchestration:** LangGraph
-- **Frontend:** React, Vite, Tailwind CSS
-- **Memory:** SQLite, ChromaDB
-- **Embeddings:** Sentence Transformers
-- **Tool integration:** Model Context Protocol (MCP)
-- **Observability:** LangSmith
-- **Deployment:** Docker Compose, Nginx
-
 ## Getting started
 
-The commands below describe the expected local workflow once the application source files and configuration are present in this repository.
+### Prerequisites
 
-### 1. Clone the repository
+- Python 3.12
+- Node.js and npm
+- Docker Desktop with Docker Compose (recommended)
+- An LLM provider API key (Groq or OpenAI) for model-backed requests
 
-```bash
-git clone https://github.com/Siddhesh-1008/NexaMind-Agentic-RAG-Personal-Memory-Assistant.-.git
-cd NexaMind-Agentic-RAG-Personal-Memory-Assistant.-
-```
+### 1. Configure environment
 
-### 2. Configure environment variables
-
-Create your backend environment file from the supplied example:
+From the repository root:
 
 ```bash
 cp backend/.env.example backend/.env
 ```
 
-Add the required model-provider, connector, and optional LangSmith credentials to the environment file. Do not commit secrets or API keys.
+Add the provider API key and any optional LangSmith key to `backend/.env`. Do not commit real credentials.
 
-### 3. Run with Docker Compose
+### 2. Run with Docker Compose
 
 ```bash
-docker compose up --build -d
+docker compose up --build
 ```
 
-Expected local service endpoints, depending on the Compose configuration:
+- Frontend: http://localhost:3000
+- Backend health endpoint: http://localhost:8000/health
 
-- Frontend: `http://localhost:3000`
-- Backend health: `http://localhost:8000/health`
+### 3. Run locally
 
-### 4. Run locally for development
-
-Backend:
+Backend (terminal 1):
 
 ```bash
 cd backend
 python -m venv .venv
-# Activate the virtual environment, then:
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Frontend, in a second terminal:
+Frontend (terminal 2):
 
 ```bash
 cd frontend
@@ -159,48 +148,54 @@ npm install
 npm run dev
 ```
 
-## Configuration
+Vite serves the frontend on its configured development port. Check `frontend/vite.config.js` and `frontend/src/hooks/useChat.js` for the WebSocket endpoint configuration.
 
-Typical configuration areas include:
+## Useful endpoints
 
-| Area | Purpose |
-|---|---|
-| LLM provider | Model endpoint and API credentials |
-| Memory storage | SQLite and ChromaDB persistence paths |
-| MCP connectors | Connector commands, transport, and credentials |
-| LangSmith | Trace enablement, API key, and project name |
-| WebSocket | Client connection and streaming configuration |
+- `GET /health` — backend health check
+- `POST /api/memory/fact` — store a user fact
+- `GET /api/memory/context` — retrieve session and semantic context
+- `WS /ws/chat/{session_id}` — send chat requests and receive streamed events
 
-Use environment variables for secrets and deployment-specific settings. Keep local environment files out of version control.
+Example WebSocket message:
 
-## Observability
+```json
+{
+  "user_id": "demo-user",
+  "query": "Summarize the current project risks"
+}
+```
 
-LangSmith can be used to inspect the steps involved in a request, including:
+The server emits event types such as `status`, `tool`, `token`, and `complete`.
 
-- Planner and query decomposition activity
-- Graph transitions and execution state
-- Tool invocation and tool results
-- Retry and recovery paths
-- Response synthesis
+## Testing
 
-A trace makes it easier to understand how a response was produced and where latency or tool failures occurred.
+Backend tests:
 
-## Development roadmap
+```bash
+cd backend
+pytest tests/ -v
+```
 
-- [ ] Verify the end-to-end local setup
-- [ ] Connect and validate live MCP integrations
-- [ ] Add explicit source-level citations to synthesized answers
-- [ ] Validate session memory and long-term memory across restarts
-- [ ] Add multi-source multi-hop query scenarios
-- [ ] Add automated backend and frontend test coverage
-- [ ] Document deployment and security practices
-- [ ] Add screenshots and a recorded end-to-end demonstration
+Frontend tests:
 
-## Author
+```bash
+cd frontend
+npm test
+```
 
-**Siddhesh Sawant**  
-GitHub: [@Siddhesh-1008](https://github.com/Siddhesh-1008)
+The test files are included in the repository. Test execution and end-to-end deployment have not been independently verified as part of this repository import.
 
----
+## Current limitations and next steps
 
-NexaMind brings together agentic workflows, retrieval, connected tools, and persistent memory in one extensible assistant architecture.
+- Jira and Notion tool adapters currently return deterministic demo data; configure authenticated MCP servers and real API calls before describing them as live integrations.
+- Review the human-approval checkpoint behavior against the intended production safety policy.
+- Add authentication and authorization before exposing the service beyond local development.
+- Add integration tests for real connector failures, persistence recovery, and multi-user isolation.
+- Run the included test suites and verify Docker Compose on the target machine.
+
+## Maintainer
+
+**Siddhesh Sawant** — NexaMind repository maintainer and customization owner.
+
+This repository contains reused and adapted source code. Original project attribution and reuse details are recorded in [CREDITS.md](CREDITS.md).

@@ -11,7 +11,7 @@ from .memory.manager import MemoryManager
 from .schemas.memory import ContextResponse, FactCreate
 from .ws_manager import ConnectionManager
 
-app = FastAPI(title="CogniFlow Backend")
+app = FastAPI(title="NexaMind Backend")
 connection_manager = ConnectionManager()
 
 app.add_middleware(
@@ -30,7 +30,7 @@ def get_memory_manager() -> MemoryManager:
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "healthy", "service": "CogniFlow Backend"}
+    return {"status": "healthy", "service": "NexaMind Backend"}
 
 
 @app.post("/api/memory/fact", status_code=201)
